@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.bugtracker.data.Issue
 import com.example.bugtracker.data.IssueDatabase
 import com.example.bugtracker.data.IssueRepository
+import com.example.bugtracker.sync.SyncScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -24,19 +25,23 @@ class IssueViewModel(application: Application) :
         initialValue = emptyList()
     )
 
+    init {
+        scheduleSync()
+    }
+
+    private fun scheduleSync() {
+        SyncScheduler.schedule(getApplication<Application>())
+    }
+
     fun addIssue(
         title: String,
         description: String,
         priority: String,
         status: String = "Open"
     ) {
-
-        if (title.isBlank() ||
-            description.isBlank()
-        ) return
+        if (title.isBlank() || description.isBlank()) return
 
         viewModelScope.launch {
-
             repository.insertIssue(
                 Issue(
                     title = title.trim(),
@@ -45,20 +50,22 @@ class IssueViewModel(application: Application) :
                     status = status
                 )
             )
+
+            scheduleSync()
         }
     }
 
     fun updateIssue(issue: Issue) {
-
         viewModelScope.launch {
             repository.updateIssue(issue)
+            scheduleSync()
         }
     }
 
     fun deleteIssue(issue: Issue) {
-
         viewModelScope.launch {
             repository.deleteIssue(issue)
+            scheduleSync()
         }
     }
 }
